@@ -87,6 +87,36 @@ describe("fastifyReactRouter", () => {
     }
   })
 
+  it("loads a production build once across requests", async () => {
+    let calls = 0
+    let build = {} as ReactRouter.ServerBuild
+    mockedReactRouterHandler.mockImplementation((nextBuild) => async () => {
+      if (typeof nextBuild === "function") await nextBuild()
+      return new Response("ok")
+    })
+
+    let app = fastify()
+
+    try {
+      await app.register(fastifyReactRouter, {
+        build: () => {
+          calls += 1
+          return build
+        },
+      })
+
+      for (let index = 0; index < 5; index += 1) {
+        let response = await app.inject("/")
+        expect(response.body).toBe("ok")
+      }
+
+      expect(calls).toBe(1)
+      expect(mockedReactRouterHandler.mock.calls[0]?.[0]).toBe(build)
+    } finally {
+      await app.close()
+    }
+  })
+
   it("uses the Vite server build in development when a production build is configured", async () => {
     mockedReactRouterHandler.mockImplementation(
       () => async () => new Response("route"),
