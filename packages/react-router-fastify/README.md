@@ -228,7 +228,7 @@ await app.register(fastifyReactRouter, {
 - `staticOptions` - options forwarded to `@fastify/static`
 - `assetCacheControl` - cache-control string for files under `<clientBuildDirectory>/assets`
 - `fileCacheControl` - cache-control string for other files in `clientBuildDirectory`
-- `routeOptions` - Fastify route options for the catch-all route
+- `routeOptions` - Fastify route options for the catch-all route. The catch-all omits OPTIONS so `@fastify/cors` can register its preflight route in either order
 
 When `devServer` is provided, `fastifyReactRouter` always uses Vite's
 `virtual:react-router/server-build` module. This keeps development requests

@@ -73,14 +73,14 @@ describe("fastifyReactRouter", () => {
           method: "OPTIONS",
           url: "/about",
           headers: {
-            origin: "https://example.com",
-            "access-control-request-method": "POST",
+            Origin: "https://example.com",
+            "Access-Control-Request-Method": "POST",
           },
         })
         let page = await app.inject({
           method: "GET",
           url: "/about",
-          headers: { origin: "https://example.com" },
+          headers: { Origin: "https://example.com" },
         })
 
         expect(preflight.statusCode).toBe(204)
