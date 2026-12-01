@@ -58,6 +58,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
+    "@fastify/cors": "^11.4.3",
     "@react-router/dev": "8.5.1",
     "@react-router/node": "8.5.1",
     "@types/node": "^26.6.6",
