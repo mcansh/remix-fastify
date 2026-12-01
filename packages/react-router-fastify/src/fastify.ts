@@ -93,11 +93,14 @@ export async function fastifyReactRouter(
     done(null, payload)
   })
 
-  if (routeOptions) {
-    fastify.all("*", routeOptions, handler)
-  } else {
-    fastify.all("*", handler)
-  }
+  // OPTIONS is left unregistered so @fastify/cors can add its `OPTIONS *`
+  // preflight route. `all("*")` includes OPTIONS and conflicts with that.
+  fastify.route({
+    ...routeOptions,
+    method: fastify.supportedMethods.filter((method) => method !== "OPTIONS"),
+    url: "*",
+    handler,
+  })
 }
 
 function createBuildLoader(
