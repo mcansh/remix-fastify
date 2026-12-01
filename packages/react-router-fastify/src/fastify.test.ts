@@ -342,7 +342,9 @@ function rawRequest(
     socket.setTimeout(2000, () => {
       socket.destroy(new Error("timed out waiting for a response"))
     })
-    socket.on("data", (chunk) => chunks.push(chunk))
+    socket.on("data", (chunk) => {
+      chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk)
+    })
     socket.on("error", reject)
     socket.on("end", () => {
       let raw = Buffer.concat(chunks).toString("utf8")
