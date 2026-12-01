@@ -1,5 +1,3 @@
-import { Readable } from "node:stream"
-
 import type { RawServerBase, RawServerDefault } from "fastify"
 
 import type { AdapterReply } from "./request.ts"
@@ -21,7 +19,9 @@ export async function sendResponse<
     return reply.send()
   }
 
-  return reply.send(readableFromWeb(response.body))
+  // Fastify 5 sends a Web ReadableStream directly and cancels it when the
+  // client disconnects (reply.js sendWebStream). The peer range starts at 5.
+  return reply.send(response.body)
 }
 
 /**
@@ -70,35 +70,4 @@ function readSetCookies(headers: Headers): string[] {
 
   let cookie = headers.get("Set-Cookie")
   return cookie ? [cookie] : []
-}
-
-/**
- * Wraps a Web `ReadableStream` in a Node `Readable` for Fastify. When Fastify
- * destroys the `Readable`, for example because the client disconnected, the Web
- * stream is cancelled so its source can stop producing data and clean up.
- *
- * @param body Web response body.
- * @returns Node readable stream.
- */
-function readableFromWeb(body: ReadableStream<Uint8Array>): Readable {
-  let reader = body.getReader()
-
-  return new Readable({
-    destroy(error, callback) {
-      reader.cancel(error ?? undefined).catch(() => {})
-      callback(error)
-    },
-    read() {
-      reader.read().then(
-        ({ done, value }) => {
-          this.push(done ? null : Buffer.from(value))
-        },
-        (error: unknown) => {
-          this.destroy(
-            error instanceof Error ? error : new Error(String(error)),
-          )
-        },
-      )
-    },
-  })
 }

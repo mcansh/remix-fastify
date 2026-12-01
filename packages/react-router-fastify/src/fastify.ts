@@ -48,10 +48,14 @@ export async function fastifyReactRouter(
     routeOptions,
   } = options
 
-  let serverBuild =
-    devServer == null
-      ? (build ?? createBuildLoader(devServer, path.resolve(serverBuildPath)))
-      : createBuildLoader(devServer, path.resolve(serverBuildPath))
+  // A function build makes React Router import and rebuild routes on every
+  // request. Development keeps that so Vite can reload. Production resolves
+  // the build once and passes the object through.
+  let serverBuild = await resolveServerBuild({
+    devServer,
+    build,
+    serverBuildPath: path.resolve(serverBuildPath),
+  })
 
   if (devServer == null) {
     await registerStaticFiles(fastify, {
@@ -81,11 +85,13 @@ export async function fastifyReactRouter(
   }
 }
 
-function createBuildLoader(
-  devServer: ViteDevServer | undefined,
-  serverBuildPath: string,
-): ServerBuild | (() => ServerBuild | Promise<ServerBuild>) {
-  if (devServer != null) {
+async function resolveServerBuild(options: {
+  devServer: ViteDevServer | undefined
+  build: FastifyReactRouterOptions["build"]
+  serverBuildPath: string
+}): Promise<ServerBuild | (() => ServerBuild | Promise<ServerBuild>)> {
+  if (options.devServer != null) {
+    let devServer = options.devServer
     return () =>
       importSsrModule<ServerBuild>(
         devServer,
@@ -93,10 +99,12 @@ function createBuildLoader(
       )
   }
 
-  return async () =>
-    import(
-      /* @vite-ignore */ pathToFileURL(serverBuildPath).href
-    ) as Promise<ServerBuild>
+  if (typeof options.build === "function") return options.build()
+  if (options.build != null) return options.build
+
+  return import(
+    /* @vite-ignore */ pathToFileURL(options.serverBuildPath).href
+  ) as Promise<ServerBuild>
 }
 
 async function registerStaticFiles(
