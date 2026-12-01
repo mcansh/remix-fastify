@@ -23,20 +23,19 @@ export async function createServer(vite?: ViteDevServer) {
     timestamp: new Date().toISOString(),
   }))
 
+  let build: ServerBuild | undefined
+  if (vite == null) {
+    let serverBuildPath = pathToFileURL("build/server/index.js").href
+    let serverBuild = (await import(serverBuildPath)) as unknown as ServerBuild
+    build = {
+      ...serverBuild,
+      allowedActionOrigins: ["https://remix.run"],
+    }
+  }
+
   await app.register(fastifyReactRouter, {
     devServer: vite,
-    build: async () => {
-      let serverBuildPath = pathToFileURL("build/server/index.js").href
-
-      let serverBuild = (await import(
-        serverBuildPath
-      )) as unknown as ServerBuild
-
-      return {
-        ...serverBuild,
-        allowedActionOrigins: ["https://remix.run"],
-      }
-    },
+    build,
     getLoadContext(request) {
       let context = new RouterContextProvider()
       context.set(requestInfoContext, {

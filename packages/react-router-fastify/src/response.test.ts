@@ -126,6 +126,39 @@ describe("response adapter", () => {
     expect(response.body).toBe("")
   })
 
+  it("sends a payload Fastify 5.0 HEAD can accept", async () => {
+    let app = fastify()
+
+    // Fastify 5.0.0's automatic HEAD onSend calls Buffer.byteLength unless
+    // the payload has Node's stream resume. Later 5.x releases special-case
+    // Web streams. This hook reproduces the 5.0.0 check.
+    app.addHook("onSend", function (_request, _reply, payload, done) {
+      let stream = payload as { resume?: unknown } | null
+      if (stream == null || typeof stream.resume === "function") {
+        done(null, payload)
+        return
+      }
+
+      try {
+        Buffer.byteLength(payload as string)
+        done(null, payload)
+      } catch (error) {
+        done(error as Error)
+      }
+    })
+
+    app.get("*", async (_request, reply) => {
+      await sendResponse(reply, new Response("hello"))
+    })
+
+    let head = await app.inject({ method: "HEAD", url: "/" })
+    let get = await app.inject({ method: "GET", url: "/" })
+
+    expect(head.statusCode).toBe(200)
+    expect(get.statusCode).toBe(200)
+    expect(get.body).toBe("hello")
+  })
+
   it("cancels the response body when the client disconnects", async () => {
     let app = fastify()
     let cancelled = Promise.withResolvers<void>()
