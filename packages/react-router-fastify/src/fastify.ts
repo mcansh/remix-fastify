@@ -93,14 +93,39 @@ export async function fastifyReactRouter(
     done(null, payload)
   })
 
-  // OPTIONS is left unregistered so @fastify/cors can add its `OPTIONS *`
-  // preflight route. `all("*")` includes OPTIONS and conflicts with that.
+  // @fastify/cors registers OPTIONS * for preflight. all("*") includes OPTIONS
+  // and the second plugin to register throws. Register every other method
+  // first, then OPTIONS on its own so an existing preflight route can stay.
+  // This plugin is encapsulated, so hasRoute cannot see that parent route.
+  let methods = fastify.supportedMethods.filter(
+    (method) => method !== "OPTIONS",
+  )
   fastify.route({
     ...routeOptions,
-    method: fastify.supportedMethods.filter((method) => method !== "OPTIONS"),
+    method: methods,
     url: "*",
     handler,
   })
+
+  try {
+    fastify.route({
+      ...routeOptions,
+      method: "OPTIONS",
+      url: "*",
+      handler,
+    })
+  } catch (error) {
+    if (!isDuplicateRoute(error)) throw error
+  }
+}
+
+function isDuplicateRoute(error: unknown): error is Error {
+  return (
+    typeof error === "object" &&
+    error != null &&
+    "code" in error &&
+    error.code === "FST_ERR_DUPLICATED_ROUTE"
+  )
 }
 
 function createBuildLoader(
