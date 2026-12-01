@@ -57,9 +57,10 @@ export function createHeaders(
 /**
  * Builds the absolute request URL that React Router expects.
  *
- * The host comes from the Host header and must parse as a URL host. The path
- * and query are the request target Fastify routed, so a Host value cannot
- * change them. An invalid Host throws an error with status 400.
+ * The Host header must be a host and optional port before URL normalization.
+ * The path and query come from the original request target, which Fastify keeps
+ * when `rewriteUrl` changes the route. An absolute-form target supplies its own
+ * scheme and authority. An invalid Host throws an error with status 400.
  *
  * @param request Fastify request.
  * @returns Absolute URL for the incoming request.
@@ -68,10 +69,15 @@ export function createUrl<RawServer extends RawServerBase = RawServerDefault>(
   request: AdapterRequest<RawServer>,
 ): string {
   let protocol = request.protocol === "https" ? "https" : "http"
-  return `${originForHost(protocol, request.host)}${routedPath(request.url)}`
+  let origin = originForHost(protocol, request.host)
+  let absolute = absoluteFormUrl(request.originalUrl)
+  if (absolute != null) return absolute
+  return `${origin}${request.originalUrl}`
 }
 
 function originForHost(protocol: string, host: string): string {
+  if (!hostMatchesGrammar(host)) throw invalidHostError()
+
   let probe: URL
   try {
     probe = new URL(`${protocol}://${host}/`)
@@ -85,7 +91,8 @@ function originForHost(protocol: string, host: string): string {
     probe.pathname !== "/" ||
     probe.search !== "" ||
     probe.hash !== "" ||
-    probe.host === ""
+    probe.host === "" ||
+    !authorityMatches(protocol, host, probe)
   ) {
     throw invalidHostError()
   }
@@ -93,13 +100,44 @@ function originForHost(protocol: string, host: string): string {
   return `${probe.protocol}//${probe.host}`
 }
 
-function routedPath(target: string): string {
-  if (target.startsWith("http://") || target.startsWith("https://")) {
-    let parsed = new URL(target)
-    return `${parsed.pathname}${parsed.search}`
+function absoluteFormUrl(target: string): string | undefined {
+  let match = /^(https?:)\/\/([^/?#]*)(.*)$/i.exec(target)
+  if (match == null) return undefined
+
+  let rawAuthority = match[2] ?? ""
+  let protocol = match[1]?.toLowerCase() === "https:" ? "https" : "http"
+  let origin = originForHost(protocol, rawAuthority)
+  let parsed = new URL(target)
+  return `${origin}${parsed.pathname}${parsed.search}`
+}
+
+function hostMatchesGrammar(host: string): boolean {
+  if (host.length === 0 || host.length > 255) return false
+  if (host.startsWith("[")) {
+    return /^\[[0-9A-Fa-f:.]+\](?::[0-9]{1,5})?$/.test(host)
   }
 
-  return target
+  let match = /^(?<name>[^:]+)?(?::(?<port>[0-9]{1,5}))?$/.exec(host)
+  if (match == null || host.split(":").length > 2) return false
+  let name = match.groups?.name
+  if (name == null || name.length === 0) return false
+
+  let bare = name.endsWith(".") ? name.slice(0, -1) : name
+  if (bare.length === 0 || bare.startsWith(".") || bare.endsWith(".")) {
+    return false
+  }
+  if (bare.includes("..")) return false
+  return /^[A-Za-z0-9._~-]+$/.test(bare)
+}
+
+function authorityMatches(protocol: string, host: string, probe: URL): boolean {
+  let comparable = host
+  let defaultPort = protocol === "https" ? "443" : "80"
+  let suffix = `:${defaultPort}`
+  if (comparable.toLowerCase().endsWith(suffix)) {
+    comparable = comparable.slice(0, -suffix.length)
+  }
+  return probe.host.toLowerCase() === comparable.toLowerCase()
 }
 
 function invalidHostError(): Error {
