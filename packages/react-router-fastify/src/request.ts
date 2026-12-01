@@ -101,14 +101,33 @@ function originForHost(protocol: string, host: string): string {
 }
 
 function absoluteFormUrl(target: string): string | undefined {
-  let match = /^(https?:)\/\/([^/?#]*)(.*)$/i.exec(target)
-  if (match == null) return undefined
+  let scheme = absoluteScheme(target)
+  if (scheme == null) return undefined
 
-  let rawAuthority = match[2] ?? ""
-  let protocol = match[1]?.toLowerCase() === "https:" ? "https" : "http"
-  let origin = originForHost(protocol, rawAuthority)
+  let authorityStart = scheme.length + 3
+  let authorityEnd = authorityStart
+  while (authorityEnd < target.length) {
+    let char = target[authorityEnd]
+    if (char === "/" || char === "?" || char === "#") break
+    authorityEnd += 1
+  }
+
+  let origin = originForHost(scheme, target.slice(authorityStart, authorityEnd))
   let parsed = new URL(target)
   return `${origin}${parsed.pathname}${parsed.search}`
+}
+
+function absoluteScheme(target: string): "http" | "https" | undefined {
+  if (hasPrefix(target, "https://")) return "https"
+  if (hasPrefix(target, "http://")) return "http"
+  return undefined
+}
+
+function hasPrefix(value: string, prefix: string): boolean {
+  return (
+    value.length >= prefix.length &&
+    value.slice(0, prefix.length).toLowerCase() === prefix
+  )
 }
 
 function hostMatchesGrammar(host: string): boolean {
