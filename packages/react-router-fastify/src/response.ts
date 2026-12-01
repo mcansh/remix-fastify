@@ -64,12 +64,7 @@ function mergeLink(
 }
 
 function readSetCookies(headers: Headers): string[] {
-  let withCookies = headers as Headers & { getSetCookie?: () => string[] }
-  let cookies = withCookies.getSetCookie?.()
-  if (cookies && cookies.length > 0) return cookies
-
-  let cookie = headers.get("Set-Cookie")
-  return cookie ? [cookie] : []
+  return headers.getSetCookie()
 }
 
 /**
