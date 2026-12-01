@@ -213,12 +213,48 @@ describe("fastifyReactRouter", () => {
       let present = await app.inject("/assets/app.js")
       let page = await app.inject("/about")
 
+      let head = await app.inject({ method: "HEAD", url: "/assets/missing.js" })
+
       expect(missing.statusCode).toBe(404)
       expect(missing.body).not.toBe("route")
+      expect(head.statusCode).toBe(404)
       expect(present.statusCode).toBe(200)
       expect(present.body).toBe("app")
       expect(page.statusCode).toBe(200)
       expect(page.body).toBe("route")
+    } finally {
+      await app.close()
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it("returns 404 for a missing asset under a custom base path", async () => {
+    mockedReactRouterHandler.mockImplementation(
+      () => async () => new Response("route"),
+    )
+
+    let root = fs.mkdtempSync(path.join(os.tmpdir(), "rr-fastify-client-"))
+    let clientBuildDirectory = path.join(root, "client")
+    fs.mkdirSync(path.join(clientBuildDirectory, "assets"), { recursive: true })
+    fs.writeFileSync(path.join(clientBuildDirectory, "assets", "app.js"), "app")
+
+    let app = fastify()
+
+    try {
+      await app.register(fastifyReactRouter, {
+        build: {} as ReactRouter.ServerBuild,
+        basePath: "/blog/",
+        clientBuildDirectory,
+      })
+
+      let missing = await app.inject("/blog/assets/missing.js")
+      let present = await app.inject("/blog/assets/app.js")
+
+      expect(missing.statusCode).toBe(404)
+      expect(present.statusCode).toBe(200)
+      expect(present.headers["cache-control"]).toBe(
+        "public, max-age=31536000, immutable",
+      )
     } finally {
       await app.close()
       fs.rmSync(root, { recursive: true, force: true })

@@ -244,7 +244,7 @@ already run Node with `--enable-source-maps`, you don't need this option.
 - `getLoadContext` - returns a `RouterContextProvider` for each request
 - `build` - production-only React Router server build or build loader override
 - `staticOptions` - options forwarded to `@fastify/static`
-- `assetCacheControl` - cache-control string for files under `<clientBuildDirectory>/assets`
+- `assetCacheControl` - cache-control string for files inside `<clientBuildDirectory>/assets`. Names that only share that prefix, such as `assets-manifest`, use `fileCacheControl`. A missing file under `<basePath>/assets/` returns 404 instead of falling through to React Router, unless `staticOptions` replaces `prefix` or `wildcard`.
 - `fileCacheControl` - cache-control string for other files in `clientBuildDirectory`
 - `routeOptions` - Fastify route options for the catch-all route
 - `sourceMapSupport` - enable Node's built-in source map support before the production server build is loaded, default `false`
