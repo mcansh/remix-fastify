@@ -3,6 +3,7 @@ import { getSourceMapsSupport, setSourceMapsSupport } from "node:module"
 import os from "node:os"
 import path from "node:path"
 
+import fc from "fast-check"
 import fastify from "fastify"
 import type * as ReactRouter from "react-router"
 import { createRequestHandler as createReactRouterHandler } from "react-router"
@@ -88,6 +89,136 @@ describe("fastifyReactRouter", () => {
       expect(file.statusCode).toBe(200)
       expect(file.body).toBe("icon")
       expect(file.headers["cache-control"]).toBe("public, max-age=60")
+    } finally {
+      await app.close()
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it("does not give the immutable asset cache to an assets-manifest path", async () => {
+    mockedReactRouterHandler.mockImplementation(
+      () => async () => new Response("route"),
+    )
+
+    let root = fs.mkdtempSync(path.join(os.tmpdir(), "rr-fastify-client-"))
+    let clientBuildDirectory = path.join(root, "client")
+    let filePath = path.join(
+      clientBuildDirectory,
+      "assets-manifest",
+      "assets",
+      "f.txt",
+    )
+    fs.mkdirSync(path.dirname(filePath), { recursive: true })
+    fs.writeFileSync(filePath, "manifest")
+
+    let app = fastify()
+
+    try {
+      await app.register(fastifyReactRouter, {
+        build: {} as ReactRouter.ServerBuild,
+        clientBuildDirectory,
+      })
+
+      let response = await app.inject("/assets-manifest/assets/f.txt")
+
+      expect(response.statusCode).toBe(200)
+      expect(response.headers["cache-control"]).toBe("public, max-age=3600")
+    } finally {
+      await app.close()
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it("applies immutable caching only to files inside the assets directory", async () => {
+    mockedReactRouterHandler.mockImplementation(
+      () => async () => new Response("route"),
+    )
+
+    let segment = fc.oneof(
+      fc.constantFrom("assets", "assets-manifest", "assetsX", "f.txt"),
+      fc.stringMatching(/^[a-z][a-z0-9]{0,6}$/),
+    )
+    let relativeFiles = fc
+      .uniqueArray(fc.array(segment, { minLength: 1, maxLength: 4 }), {
+        minLength: 1,
+        maxLength: 6,
+        selector: (segments) => segments.join("/"),
+      })
+      .filter((files) => {
+        let paths = files.map((segments) => segments.join("/")).sort()
+        return paths.every((file, index) => {
+          let previous = paths[index - 1]
+          return previous == null || !file.startsWith(`${previous}/`)
+        })
+      })
+
+    await fc.assert(
+      fc.asyncProperty(relativeFiles, async (files) => {
+        let root = fs.mkdtempSync(path.join(os.tmpdir(), "rr-fastify-client-"))
+        let clientBuildDirectory = path.join(root, "client")
+        fs.mkdirSync(clientBuildDirectory)
+
+        for (let segments of files) {
+          let filePath = path.join(clientBuildDirectory, ...segments)
+          fs.mkdirSync(path.dirname(filePath), { recursive: true })
+          fs.writeFileSync(filePath, "file")
+        }
+
+        let app = fastify()
+
+        try {
+          await app.register(fastifyReactRouter, {
+            build: {} as ReactRouter.ServerBuild,
+            clientBuildDirectory,
+          })
+
+          for (let segments of files) {
+            let response = await app.inject(`/${segments.join("/")}`)
+            let insideAssets = segments[0] === "assets" && segments.length > 1
+            expect(response.statusCode).toBe(200)
+            expect(response.headers["cache-control"]).toBe(
+              insideAssets
+                ? "public, max-age=31536000, immutable"
+                : "public, max-age=3600",
+            )
+          }
+        } finally {
+          await app.close()
+          fs.rmSync(root, { recursive: true, force: true })
+        }
+      }),
+      { numRuns: 25 },
+    )
+  })
+
+  it("returns 404 for a missing file under the assets prefix", async () => {
+    mockedReactRouterHandler.mockImplementation(
+      () => async () => new Response("route"),
+    )
+
+    let root = fs.mkdtempSync(path.join(os.tmpdir(), "rr-fastify-client-"))
+    let clientBuildDirectory = path.join(root, "client")
+    fs.mkdirSync(path.join(clientBuildDirectory, "assets"), { recursive: true })
+    fs.writeFileSync(path.join(clientBuildDirectory, "assets", "app.js"), "app")
+
+    let app = fastify()
+
+    try {
+      await app.register(fastifyReactRouter, {
+        build: {} as ReactRouter.ServerBuild,
+        clientBuildDirectory,
+      })
+
+      let missing = await app.inject("/assets/missing.js")
+      let present = await app.inject("/assets/app.js")
+      let page = await app.inject("/about")
+
+      expect(missing.statusCode).toBe(404)
+      expect(missing.body).not.toBe("route")
+      expect(present.statusCode).toBe(200)
+      expect(present.body).toBe("app")
+      expect(page.statusCode).toBe(200)
+      expect(page.body).toBe("route")
     } finally {
       await app.close()
       fs.rmSync(root, { recursive: true, force: true })
