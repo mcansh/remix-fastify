@@ -2,4 +2,4 @@
 "@mcansh/react-router-fastify": patch
 ---
 
-Leave OPTIONS off the catch-all route so `@fastify/cors` can register its preflight handler
+Skip OPTIONS on the catch-all when that route already exists, so `@fastify/cors` can be registered first. OPTIONS still reaches React Router when nothing else handles it

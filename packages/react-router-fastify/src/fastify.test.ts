@@ -48,49 +48,61 @@ describe("fastifyReactRouter", () => {
     expect(route.body).toBe("route:/dashboard")
   })
 
-  it("registers alongside @fastify/cors in either order", async () => {
+  it("registers after @fastify/cors", async () => {
     mockedReactRouterHandler.mockImplementation(
       () => async () => new Response("ok"),
     )
 
-    for (let order of ["cors-first", "plugin-first"] as const) {
-      let app = fastify()
+    let app = fastify()
 
-      try {
-        if (order === "cors-first") {
-          await app.register(cors)
-          await app.register(fastifyReactRouter, {
-            build: {} as ReactRouter.ServerBuild,
-          })
-        } else {
-          await app.register(fastifyReactRouter, {
-            build: {} as ReactRouter.ServerBuild,
-          })
-          await app.register(cors)
-        }
+    try {
+      await app.register(cors)
+      await app.register(fastifyReactRouter, {
+        build: {} as ReactRouter.ServerBuild,
+      })
 
-        let preflight = await app.inject({
-          method: "OPTIONS",
-          url: "/about",
-          headers: {
-            Origin: "https://example.com",
-            "Access-Control-Request-Method": "POST",
-          },
-        })
-        let page = await app.inject({
-          method: "GET",
-          url: "/about",
-          headers: { Origin: "https://example.com" },
-        })
+      let preflight = await app.inject({
+        method: "OPTIONS",
+        url: "/about",
+        headers: {
+          Origin: "https://example.com",
+          "Access-Control-Request-Method": "POST",
+        },
+      })
+      let page = await app.inject({
+        method: "GET",
+        url: "/about",
+        headers: { Origin: "https://example.com" },
+      })
 
-        expect(preflight.statusCode).toBe(204)
-        expect(preflight.headers["access-control-allow-origin"]).toBe("*")
-        expect(page.statusCode).toBe(200)
-        expect(page.body).toBe("ok")
-        expect(page.headers["access-control-allow-origin"]).toBe("*")
-      } finally {
-        await app.close()
-      }
+      expect(preflight.statusCode).toBe(204)
+      expect(preflight.headers["access-control-allow-origin"]).toBe("*")
+      expect(page.statusCode).toBe(200)
+      expect(page.body).toBe("ok")
+      expect(page.headers["access-control-allow-origin"]).toBe("*")
+    } finally {
+      await app.close()
+    }
+  })
+
+  it("sends OPTIONS to React Router when nothing else handles it", async () => {
+    mockedReactRouterHandler.mockImplementation(
+      () => async () => new Response("ok"),
+    )
+
+    let app = fastify()
+
+    try {
+      await app.register(fastifyReactRouter, {
+        build: {} as ReactRouter.ServerBuild,
+      })
+
+      let response = await app.inject({ method: "OPTIONS", url: "/about" })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toBe("ok")
+    } finally {
+      await app.close()
     }
   })
 
