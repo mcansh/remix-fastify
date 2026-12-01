@@ -57,13 +57,53 @@ export function createHeaders(
 /**
  * Builds the absolute request URL that React Router expects.
  *
+ * The host comes from the Host header and must parse as a URL host. The path
+ * and query are the request target Fastify routed, so a Host value cannot
+ * change them. An invalid Host throws an error with status 400.
+ *
  * @param request Fastify request.
- * @returns Absolute URL for the original incoming request.
+ * @returns Absolute URL for the incoming request.
  */
 export function createUrl<RawServer extends RawServerBase = RawServerDefault>(
   request: AdapterRequest<RawServer>,
 ): string {
-  return `${request.protocol}://${request.host}${request.originalUrl}`
+  let protocol = request.protocol === "https" ? "https" : "http"
+  return `${originForHost(protocol, request.host)}${routedPath(request.url)}`
+}
+
+function originForHost(protocol: string, host: string): string {
+  let probe: URL
+  try {
+    probe = new URL(`${protocol}://${host}/`)
+  } catch {
+    throw invalidHostError()
+  }
+
+  if (
+    probe.username !== "" ||
+    probe.password !== "" ||
+    probe.pathname !== "/" ||
+    probe.search !== "" ||
+    probe.hash !== "" ||
+    probe.host === ""
+  ) {
+    throw invalidHostError()
+  }
+
+  return `${probe.protocol}//${probe.host}`
+}
+
+function routedPath(target: string): string {
+  if (target.startsWith("http://") || target.startsWith("https://")) {
+    let parsed = new URL(target)
+    return `${parsed.pathname}${parsed.search}`
+  }
+
+  return target
+}
+
+function invalidHostError(): Error {
+  return Object.assign(new Error("Invalid Host header"), { statusCode: 400 })
 }
 
 /**
