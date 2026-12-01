@@ -223,10 +223,20 @@ describe("fastifyReactRouter", () => {
         port,
         "GET / HTTP/1.1\r\nHost: a b\r\nConnection: close\r\n\r\n",
       )
+      let emptyUserinfo = await rawRequest(
+        port,
+        "GET / HTTP/1.1\r\nHost: @example.com\r\nConnection: close\r\n\r\n",
+      )
+      let encodedDot = await rawRequest(
+        port,
+        "GET / HTTP/1.1\r\nHost: example.com%2ecom\r\nConnection: close\r\n\r\n",
+      )
 
       expect(slash.status).toBe(400)
       expect(userinfo.status).toBe(400)
       expect(space.status).toBe(400)
+      expect(emptyUserinfo.status).toBe(400)
+      expect(encodedDot.status).toBe(400)
     } finally {
       await app.close()
     }
@@ -249,6 +259,10 @@ describe("fastifyReactRouter", () => {
         port,
         "GET http://localhost/about HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n",
       )
+      let mixedCase = await rawRequest(
+        port,
+        "GET HTTP://LocalHost/about HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n",
+      )
       let routed = await app.inject({
         method: "GET",
         url: "/about?x=1",
@@ -256,18 +270,50 @@ describe("fastifyReactRouter", () => {
       })
 
       expect(absolute.status).toBe(200)
-      expect(new URL(absolute.body)).toMatchObject({
-        protocol: "http:",
-        host: "example.com",
-        pathname: "/about",
-        search: "",
-      })
+      expect(new URL(absolute.body).href).toBe("http://localhost/about")
+      expect(mixedCase.status).toBe(200)
+      expect(new URL(mixedCase.body).href).toBe("http://localhost/about")
       expect(routed.statusCode).toBe(200)
       expect(new URL(routed.body)).toMatchObject({
         protocol: "http:",
         host: "localhost:3000",
         pathname: "/about",
         search: "?x=1",
+      })
+    } finally {
+      await app.close()
+    }
+  })
+
+  it("keeps the original request target when Fastify rewrites the route", async () => {
+    mockedReactRouterHandler.mockImplementation(
+      () => async (request) => new Response(request.url),
+    )
+
+    let app = fastify({
+      rewriteUrl(request) {
+        if (request.url === "/docs?view=public")
+          return "/internal?view=internal"
+        return request.url ?? "/"
+      },
+    })
+    await app.register(fastifyReactRouter, {
+      build: {} as ReactRouter.ServerBuild,
+    })
+
+    try {
+      let response = await app.inject({
+        method: "GET",
+        url: "/docs?view=public",
+        headers: { Host: "example.com" },
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(new URL(response.body)).toMatchObject({
+        protocol: "http:",
+        host: "example.com",
+        pathname: "/docs",
+        search: "?view=public",
       })
     } finally {
       await app.close()
