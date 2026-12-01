@@ -129,23 +129,6 @@ async function registerStaticFiles(
     },
     ...options.staticOptions,
   })
-
-  // @fastify/static with wildcard:false only registers files that exist, so a
-  // missing hashed asset would otherwise fall through to the React Router
-  // handler. Skip this when the caller replaces the prefix or wildcard.
-  let wildcard = options.staticOptions?.wildcard
-  let prefixOverridden = options.staticOptions?.prefix != null
-  if ((wildcard == null || wildcard === false) && !prefixOverridden) {
-    let base =
-      options.basePath === "/" ? "" : options.basePath.replace(/\/$/, "")
-    fastify.route({
-      method: ["GET", "HEAD"],
-      url: `${base}/assets/*`,
-      handler(_request, reply) {
-        reply.code(404).send()
-      },
-    })
-  }
 }
 
 function isInsideDirectory(filePath: string, directory: string): boolean {
