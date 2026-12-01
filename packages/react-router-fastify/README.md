@@ -198,7 +198,7 @@ middleware, and loaders all use the same token.
 
 ## Production
 
-Without a Vite dev server, `fastifyReactRouter` imports `build/server/index.js` and serves static files from `build/client`:
+Without a Vite dev server, `fastifyReactRouter` imports `build/server/index.js` once, when the plugin registers, and serves static files from `build/client`. A `build` function is also called once at startup. Development still reloads Vite's server build on each request:
 
 ```sh
 react-router build
@@ -242,7 +242,7 @@ already run Node with `--enable-source-maps`, you don't need this option.
 - `clientBuildDirectory` - production client asset directory, default `build/client`
 - `mode` - value passed to React Router's request handler, default `process.env.NODE_ENV`
 - `getLoadContext` - returns a `RouterContextProvider` for each request
-- `build` - production-only React Router server build or build loader override
+- `build` - production React Router server build. A function is resolved once at registration. Development ignores it and uses Vite's server build.
 - `staticOptions` - options forwarded to `@fastify/static`
 - `assetCacheControl` - cache-control string for files under `<clientBuildDirectory>/assets`
 - `fileCacheControl` - cache-control string for other files in `clientBuildDirectory`
@@ -269,13 +269,12 @@ You can wire the route yourself with `createRequestHandler`:
 ```ts
 import { createRequestHandler } from "@mcansh/react-router-fastify"
 
-app.all(
-  "*",
-  createRequestHandler({
-    build: () => import("./build/server/index.js"),
-  }),
-)
+let build = await import("./build/server/index.js")
+
+app.all("*", createRequestHandler({ build }))
 ```
+
+Pass a function only when the build should be loaded again on each request, which is what development does. A function makes React Router rebuild its route handler every time.
 
 The handler also works with `fastify({ http2: true })`. When it is passed
 straight to a route, the request and reply types are inferred from the app.
