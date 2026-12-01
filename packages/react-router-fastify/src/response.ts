@@ -1,3 +1,5 @@
+import { Readable } from "node:stream"
+
 import type { RawServerBase, RawServerDefault } from "fastify"
 
 import type { AdapterReply } from "./request.ts"
@@ -19,9 +21,13 @@ export async function sendResponse<
     return reply.send()
   }
 
-  // Fastify 5 sends a Web ReadableStream directly and cancels it when the
-  // client disconnects (reply.js sendWebStream). The peer range starts at 5.
-  return reply.send(response.body)
+  // Fastify 5.0.0 can send a Web stream, but its automatic HEAD handler calls
+  // Buffer.byteLength on any payload without Node's stream resume(). Wrapping
+  // with Readable.fromWeb matches that version's own sendWebStream, and
+  // destroying the Node stream cancels the Web stream when the client leaves.
+  return reply.send(
+    Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
+  )
 }
 
 /**
