@@ -2,6 +2,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
+import cors from "@fastify/cors"
 import fastify from "fastify"
 import type * as ReactRouter from "react-router"
 import { createRequestHandler as createReactRouterHandler } from "react-router"
@@ -45,6 +46,52 @@ describe("fastifyReactRouter", () => {
 
     expect(JSON.parse(health.body)).toEqual({ ok: true })
     expect(route.body).toBe("route:/dashboard")
+  })
+
+  it("registers alongside @fastify/cors in either order", async () => {
+    mockedReactRouterHandler.mockImplementation(
+      () => async () => new Response("ok"),
+    )
+
+    for (let order of ["cors-first", "plugin-first"] as const) {
+      let app = fastify()
+
+      try {
+        if (order === "cors-first") {
+          await app.register(cors)
+          await app.register(fastifyReactRouter, {
+            build: {} as ReactRouter.ServerBuild,
+          })
+        } else {
+          await app.register(fastifyReactRouter, {
+            build: {} as ReactRouter.ServerBuild,
+          })
+          await app.register(cors)
+        }
+
+        let preflight = await app.inject({
+          method: "OPTIONS",
+          url: "/about",
+          headers: {
+            origin: "https://example.com",
+            "access-control-request-method": "POST",
+          },
+        })
+        let page = await app.inject({
+          method: "GET",
+          url: "/about",
+          headers: { origin: "https://example.com" },
+        })
+
+        expect(preflight.statusCode).toBe(204)
+        expect(preflight.headers["access-control-allow-origin"]).toBe("*")
+        expect(page.statusCode).toBe(200)
+        expect(page.body).toBe("ok")
+        expect(page.headers["access-control-allow-origin"]).toBe("*")
+      } finally {
+        await app.close()
+      }
+    }
   })
 
   it("serves production static files with separate cache headers", async () => {
