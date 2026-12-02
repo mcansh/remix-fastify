@@ -76,11 +76,16 @@ test("serves the client assets with the bytes their integrity hashes expect", as
   }
 })
 
-test("returns route data for client-side navigations", async () => {
-  let response = await fetch(`${origin}/about.data`)
+test("returns loader data for client-side navigations", async () => {
+  let response = await fetch(`${origin}/_.data`, {
+    headers: { "User-Agent": "integration-test-data" },
+  })
+  let body = await response.text()
 
   assert.equal(response.status, 200)
   assert.equal(response.headers.get("Content-Type"), "text/x-script")
+  assert.match(body, /integration-test-data/)
+  assert.match(body, /getLoadContext -> root middleware/)
 })
 
 test("renders the React Router 404 page for unknown URLs and assets", async () => {

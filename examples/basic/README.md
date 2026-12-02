@@ -24,5 +24,6 @@ Useful routes:
 - `/about` - second React Router route
 - `/api/health` - plain Fastify API route registered before the catch-all
 
-`pnpm --dir examples/basic test` builds the app and runs integration tests
-against the production server and the Vite dev server.
+`pnpm run test:example` from the repository root builds the adapter and the
+app, then runs integration tests against the production server and the Vite
+dev server.

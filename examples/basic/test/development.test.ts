@@ -7,6 +7,9 @@ import { createServer } from "vite"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 process.chdir(root)
+// Vite and React pick development or production mode from NODE_ENV, so pin
+// it like the production suite does instead of inheriting it from the shell
+process.env.NODE_ENV = "development"
 process.env.LOG_LEVEL = "silent"
 
 let vite: ViteDevServer
@@ -50,9 +53,14 @@ test("serves Fastify routes registered next to the React Router catch-all", asyn
   assert.equal((await response.json()).adapter, "fastify")
 })
 
-test("returns route data for client-side navigations", async () => {
-  let response = await fetch(`${origin}/about.data`)
+test("returns loader data for client-side navigations", async () => {
+  let response = await fetch(`${origin}/_.data`, {
+    headers: { "User-Agent": "integration-test-data" },
+  })
+  let body = await response.text()
 
   assert.equal(response.status, 200)
   assert.equal(response.headers.get("Content-Type"), "text/x-script")
+  assert.match(body, /integration-test-data/)
+  assert.match(body, /getLoadContext -> root middleware/)
 })
