@@ -23,3 +23,7 @@ Useful routes:
 - `/` - React Router route with loader data from `getLoadContext` and middleware
 - `/about` - second React Router route
 - `/api/health` - plain Fastify API route registered before the catch-all
+
+`pnpm run test:example` from the repository root builds the adapter and the
+app, then runs integration tests against the production server and the Vite
+dev server.
