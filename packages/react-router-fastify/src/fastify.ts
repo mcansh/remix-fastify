@@ -120,12 +120,23 @@ async function registerStaticFiles(
     etag: true,
     lastModified: true,
     setHeaders(reply, filePath) {
-      let isAsset = filePath.startsWith(assetsDirectory)
       reply.header(
         "cache-control",
-        isAsset ? options.assetCacheControl : options.fileCacheControl,
+        isInsideDirectory(filePath, assetsDirectory)
+          ? options.assetCacheControl
+          : options.fileCacheControl,
       )
     },
     ...options.staticOptions,
   })
+}
+
+function isInsideDirectory(filePath: string, directory: string): boolean {
+  let relative = path.relative(directory, filePath)
+  return (
+    relative !== "" &&
+    relative !== ".." &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  )
 }

@@ -226,7 +226,7 @@ await app.register(fastifyReactRouter, {
 - `getLoadContext` - returns a `RouterContextProvider` for each request
 - `build` - production-only React Router server build or build loader override
 - `staticOptions` - options forwarded to `@fastify/static`
-- `assetCacheControl` - cache-control string for files under `<clientBuildDirectory>/assets`
+- `assetCacheControl` - cache-control string for files inside `<clientBuildDirectory>/assets`. Names that only share that prefix, such as `assets-manifest`, use `fileCacheControl`. A missing file under that URL still falls through to React Router.
 - `fileCacheControl` - cache-control string for other files in `clientBuildDirectory`
 - `routeOptions` - Fastify route options for the catch-all route
 
