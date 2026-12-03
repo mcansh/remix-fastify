@@ -2,6 +2,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
+import cors from "@fastify/cors"
 import fastify from "fastify"
 import type * as ReactRouter from "react-router"
 import { createRequestHandler as createReactRouterHandler } from "react-router"
@@ -45,6 +46,64 @@ describe("fastifyReactRouter", () => {
 
     expect(JSON.parse(health.body)).toEqual({ ok: true })
     expect(route.body).toBe("route:/dashboard")
+  })
+
+  it("registers after @fastify/cors", async () => {
+    mockedReactRouterHandler.mockImplementation(
+      () => async () => new Response("ok"),
+    )
+
+    let app = fastify()
+
+    try {
+      await app.register(cors)
+      await app.register(fastifyReactRouter, {
+        build: {} as ReactRouter.ServerBuild,
+      })
+
+      let preflight = await app.inject({
+        method: "OPTIONS",
+        url: "/about",
+        headers: {
+          Origin: "https://example.com",
+          "Access-Control-Request-Method": "POST",
+        },
+      })
+      let page = await app.inject({
+        method: "GET",
+        url: "/about",
+        headers: { Origin: "https://example.com" },
+      })
+
+      expect(preflight.statusCode).toBe(204)
+      expect(preflight.headers["access-control-allow-origin"]).toBe("*")
+      expect(page.statusCode).toBe(200)
+      expect(page.body).toBe("ok")
+      expect(page.headers["access-control-allow-origin"]).toBe("*")
+    } finally {
+      await app.close()
+    }
+  })
+
+  it("sends OPTIONS to React Router when nothing else handles it", async () => {
+    mockedReactRouterHandler.mockImplementation(
+      () => async () => new Response("ok"),
+    )
+
+    let app = fastify()
+
+    try {
+      await app.register(fastifyReactRouter, {
+        build: {} as ReactRouter.ServerBuild,
+      })
+
+      let response = await app.inject({ method: "OPTIONS", url: "/about" })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.body).toBe("ok")
+    } finally {
+      await app.close()
+    }
   })
 
   it("serves production static files with separate cache headers", async () => {
