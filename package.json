@@ -21,7 +21,7 @@
     "changeset:release": "pnpm run build:packages && changeset publish",
     "format": "oxfmt",
     "lint": "oxlint --fix",
-    "lint:check": "oxlint"
+    "lint:check": "oxlint --deny-warnings"
   },
   "dependencies": {
     "@changesets/cli": "^3.0.3",
