@@ -58,7 +58,6 @@
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
-    "@react-router/dev": "8.5.1",
     "@react-router/node": "8.5.1",
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "5.1.0",
