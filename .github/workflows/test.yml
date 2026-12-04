@@ -47,6 +47,31 @@ jobs:
           pnpm run build
           pnpm run example:typecheck
 
+  lint:
+    name: 🧹 Lint
+    # ubuntu-slim OOMs oxlint JS plugins (oxc#20331).
+    runs-on: ubuntu-latest
+    steps:
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
+
+      - name: ⎔ Enable corepack
+        run: |
+          npm i -g corepack@latest --force
+          corepack enable
+
+      - name: ⎔ Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: "package.json"
+          cache: "pnpm"
+
+      - name: 🟧 Install dependencies
+        run: pnpm install --recursive --frozen-lockfile --strict-peer-dependencies
+
+      - name: 🧹 Lint
+        run: pnpm run lint:check
+
   test:
     name: "${{ matrix.os }} | ${{ matrix.node }}"
     strategy:
