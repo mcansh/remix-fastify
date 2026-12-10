@@ -21,7 +21,13 @@ export async function sendResponse<
     return reply.send()
   }
 
-  return reply.send(readableFromWeb(response.body))
+  // Fastify 5.0.0 can send a Web stream, but its automatic HEAD handler calls
+  // Buffer.byteLength on any payload without Node's stream resume(). Wrapping
+  // with Readable.fromWeb matches that version's own sendWebStream, and
+  // destroying the Node stream cancels the Web stream when the client leaves.
+  return reply.send(
+    Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
+  )
 }
 
 /**
@@ -70,35 +76,4 @@ function readSetCookies(headers: Headers): string[] {
 
   let cookie = headers.get("Set-Cookie")
   return cookie ? [cookie] : []
-}
-
-/**
- * Wraps a Web `ReadableStream` in a Node `Readable` for Fastify. When Fastify
- * destroys the `Readable`, for example because the client disconnected, the Web
- * stream is cancelled so its source can stop producing data and clean up.
- *
- * @param body Web response body.
- * @returns Node readable stream.
- */
-function readableFromWeb(body: ReadableStream<Uint8Array>): Readable {
-  let reader = body.getReader()
-
-  return new Readable({
-    destroy(error, callback) {
-      reader.cancel(error ?? undefined).catch(() => {})
-      callback(error)
-    },
-    read() {
-      reader.read().then(
-        ({ done, value }) => {
-          this.push(done ? null : Buffer.from(value))
-        },
-        (error: unknown) => {
-          this.destroy(
-            error instanceof Error ? error : new Error(String(error)),
-          )
-        },
-      )
-    },
-  })
 }
