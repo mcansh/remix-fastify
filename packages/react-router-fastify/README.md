@@ -246,7 +246,7 @@ already run Node with `--enable-source-maps`, you don't need this option.
 - `staticOptions` - options forwarded to `@fastify/static`
 - `assetCacheControl` - cache-control string for files under `<clientBuildDirectory>/assets`
 - `fileCacheControl` - cache-control string for other files in `clientBuildDirectory`
-- `routeOptions` - Fastify route options for the catch-all route
+- `routeOptions` - Fastify route options for the catch-all route. Register `@fastify/cors` before this plugin. If `OPTIONS *` is already registered, the catch-all leaves it alone. Otherwise OPTIONS still reaches React Router. Registering `@fastify/cors` afterwards still conflicts, because that plugin always adds `OPTIONS *`
 - `sourceMapSupport` - enable Node's built-in source map support before the production server build is loaded, default `false`
 
 When `devServer` is provided, `fastifyReactRouter` always uses Vite's
