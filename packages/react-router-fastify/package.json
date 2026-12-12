@@ -62,6 +62,7 @@
     "@react-router/node": "8.5.1",
     "@types/node": "^26.6.6",
     "@vitest/coverage-v8": "5.1.2",
+    "fast-check": "^4.11.0",
     "fastify": "^5.12.8",
     "publint": "^0.3.25",
     "react": "^19.3.1",
