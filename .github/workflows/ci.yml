@@ -1,6 +1,17 @@
-name: 🧪 Test (PR)
+name: 🧪 Test
 
 on:
+  push:
+    branches:
+      - main
+      - dev
+    paths:
+      - packages/**
+      - .github/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - examples/**
   pull_request:
 
 concurrency:

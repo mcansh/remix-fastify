@@ -29,7 +29,7 @@ describe("response adapter", () => {
     expect(response.body).toBe("hello")
   })
 
-  it("preserves multiple set-cookie headers in runtimes that expose getSetCookie", async () => {
+  it("preserves multiple set-cookie headers", async () => {
     let app = fastify()
 
     app.get("*", async (_request, reply) => {

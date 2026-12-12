@@ -37,7 +37,7 @@ function writeHeaders<RawServer extends RawServerBase>(
   reply: AdapterReply<RawServer>,
   headers: Headers,
 ): void {
-  let cookies = readSetCookies(headers)
+  let cookies = headers.getSetCookie()
 
   for (let [name, value] of headers) {
     let lowerName = name.toLowerCase()
@@ -61,15 +61,6 @@ function mergeLink(
   if (Array.isArray(existing)) return [...existing, value]
   if (existing == null || existing === "") return value
   return `${existing}, ${value}`
-}
-
-function readSetCookies(headers: Headers): string[] {
-  let withCookies = headers as Headers & { getSetCookie?: () => string[] }
-  let cookies = withCookies.getSetCookie?.()
-  if (cookies && cookies.length > 0) return cookies
-
-  let cookie = headers.get("Set-Cookie")
-  return cookie ? [cookie] : []
 }
 
 /**
