@@ -36,23 +36,27 @@ describe("fastifyReactRouter", () => {
     })
   })
 
-  it("registers a catch-all route and leaves custom routes usable", async () => {
+  it("registers a catch-all route alongside a host-owned /assets/* route", async () => {
     mockedReactRouterHandler.mockImplementation(
       () => async (request) =>
         new Response(`route:${new URL(request.url).pathname}`),
     )
 
     let app = fastify()
-    app.get("/health", async () => ({ ok: true }))
-    await app.register(fastifyReactRouter, {
-      build: {} as ReactRouter.ServerBuild,
-    })
+    app.get("/assets/*", async () => ({ ok: true }))
+    try {
+      await app.register(fastifyReactRouter, {
+        build: {} as ReactRouter.ServerBuild,
+      })
 
-    let health = await app.inject("/health")
-    let route = await app.inject("/dashboard")
-
-    expect(JSON.parse(health.body)).toEqual({ ok: true })
-    expect(route.body).toBe("route:/dashboard")
+      let assetRoute = await app.inject("/assets/inventory")
+      let dashboard = await app.inject("/dashboard")
+      expect(assetRoute.statusCode).toBe(200)
+      expect(assetRoute.json()).toEqual({ ok: true })
+      expect(dashboard.body).toBe("route:/dashboard")
+    } finally {
+      await app.close()
+    }
   })
 
   it("serves production static files with separate cache headers", async () => {
@@ -145,12 +149,15 @@ describe("fastifyReactRouter", () => {
         selector: (segments) => segments.join("/"),
       })
       .filter((files) => {
-        let paths = files.map((segments) => segments.join("/"))
-        return paths.every((file) =>
-          paths.every(
-            (other) => other === file || !other.startsWith(`${file}/`),
-          ),
-        )
+        let paths = new Set(files.map((segments) => segments.join("/")))
+        return files.every((segments) => {
+          for (let length = 1; length < segments.length; length++) {
+            if (paths.has(segments.slice(0, length).join("/"))) {
+              return false
+            }
+          }
+          return true
+        })
       })
 
     await fc.assert(
@@ -192,9 +199,12 @@ describe("fastifyReactRouter", () => {
     )
   })
 
-  it("lets a missing path under /assets reach React Router", async () => {
+  it("lets GET and HEAD for a missing path under /assets reach React Router", async () => {
     mockedReactRouterHandler.mockImplementation(
-      () => async () => new Response("route"),
+      () => async (request) =>
+        new Response(request.method === "HEAD" ? null : "route", {
+          headers: { "X-Request-Method": request.method },
+        }),
     )
 
     let root = fs.mkdtempSync(path.join(os.tmpdir(), "rr-fastify-client-"))
@@ -211,10 +221,14 @@ describe("fastifyReactRouter", () => {
       })
 
       let missing = await app.inject("/assets/inventory")
+      let head = await app.inject({ method: "HEAD", url: "/assets/inventory" })
       let present = await app.inject("/assets/app.js")
 
       expect(missing.statusCode).toBe(200)
       expect(missing.body).toBe("route")
+      expect(head.statusCode).toBe(200)
+      expect(head.headers["x-request-method"]).toBe("HEAD")
+      expect(head.body).toBe("")
       expect(present.statusCode).toBe(200)
       expect(present.headers["cache-control"]).toBe(
         "public, max-age=31536000, immutable",
