@@ -237,7 +237,7 @@ already run Node with `--enable-source-maps`, you don't need this option.
 `fastifyReactRouter` options:
 
 - `devServer` - Vite dev server, provided by `fastifyReactRouterDev` during development
-- `basePath` - URL base path for static files and the catch-all route, default `/`
+- `basePath` - URL base path for static files, default `/`
 - `serverBuildPath` - production server build module, default `build/server/index.js`
 - `clientBuildDirectory` - production client asset directory, default `build/client`
 - `mode` - value passed to React Router's request handler, default `process.env.NODE_ENV`
