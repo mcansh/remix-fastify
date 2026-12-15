@@ -17,7 +17,7 @@
     "typecheck": "pnpm --recursive --filter './packages/*' run typecheck",
     "validate": "pnpm run typecheck && pnpm run test && pnpm run build && pnpm run example:typecheck",
     "changeset": "changeset",
-    "changeset:version": "changeset version && node ./scripts/remove-prerelease-changelogs.ts && node ./scripts/post-changeset.ts",
+    "changeset:version": "changeset version && node ./scripts/remove-prerelease-changelogs.ts",
     "changeset:release": "pnpm run build:packages && changeset publish",
     "format": "oxfmt",
     "lint": "oxlint --fix"
@@ -25,10 +25,8 @@
   "dependencies": {
     "@changesets/cli": "^3.0.3",
     "@manypkg/get-packages": "^3.1.0",
-    "@npmcli/package-json": "^8.0.1",
     "@oxlint/plugins": "^1.93.0",
     "@types/node": "^26.6.6",
-    "@types/npmcli__package-json": "^4.0.4",
     "oxfmt": "^0.78.0",
     "oxlint": "^1.93.0",
     "oxlint-tsgolint": "^7.0.2007",
