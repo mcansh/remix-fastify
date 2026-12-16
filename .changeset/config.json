@@ -6,5 +6,5 @@
   "access": "public",
   "baseBranch": "dev",
   "updateInternalDependencies": "patch",
-  "ignore": []
+  "ignore": ["react-router-fastify-basic-example"]
 }
