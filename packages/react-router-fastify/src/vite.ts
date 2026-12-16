@@ -34,9 +34,6 @@ export interface FastifyReactRouterDevOptions {
  * Vite continues to handle its internal client/HMR/module middleware first.
  * Fastify receives the remaining requests, including the React Router catch-all
  * installed by `fastifyReactRouter`.
- *
- * @param options Development server entry options.
- * @returns Vite plugin.
  */
 export function fastifyReactRouterDev(
   options: FastifyReactRouterDevOptions = {},

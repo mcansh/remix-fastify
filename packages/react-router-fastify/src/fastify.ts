@@ -34,12 +34,7 @@ export interface FastifyReactRouterOptions {
   sourceMapSupport?: boolean
 }
 
-/**
- * Fastify plugin that serves React Router framework builds.
- *
- * @param fastify Fastify instance.
- * @param options Adapter options.
- */
+/** Fastify plugin that serves React Router framework builds. */
 export async function fastifyReactRouter(
   fastify: FastifyInstance,
   options: FastifyReactRouterOptions,

@@ -47,9 +47,6 @@ export interface CreateRequestHandlerOptions<
  * server type is inferred from the app. When the handler is created before the
  * route, pass the server type yourself, for example
  * `createRequestHandler<Http2Server>({ build })`.
- *
- * @param options React Router build, mode, and optional load context hook.
- * @returns Fastify route handler.
  */
 export function createRequestHandler<
   RawServer extends RawServerBase = RawServerDefault,
