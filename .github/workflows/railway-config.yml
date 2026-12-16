@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: railwayapp/config@9e17d413dbe219f19d62538d9c06b5dbb5e9abf8 # v1
+      - uses: railwayapp/config@71a26b7e0f7abd0a2c5700007f2dfe2722c1fb4e # v1
         with:
           command: plan
           railway-token: ${{ secrets.RAILWAY_TOKEN }}
@@ -50,7 +50,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha }}
           persist-credentials: false
-      - uses: railwayapp/config@9e17d413dbe219f19d62538d9c06b5dbb5e9abf8 # v1
+      - uses: railwayapp/config@71a26b7e0f7abd0a2c5700007f2dfe2722c1fb4e # v1
         with:
           command: apply
           railway-token: ${{ secrets.RAILWAY_TOKEN }}
