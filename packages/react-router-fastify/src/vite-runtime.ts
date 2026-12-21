@@ -9,10 +9,6 @@ interface RunnableEnvironment extends DevEnvironment {
 /**
  * Imports an SSR module using Vite's current Environment runner, with
  * `ssrLoadModule` as a compatibility fallback.
- *
- * @param vite Vite dev server.
- * @param id Module ID to import.
- * @returns Imported module namespace.
  */
 export async function importSsrModule<T = Record<string, unknown>>(
   vite: ViteDevServer,
