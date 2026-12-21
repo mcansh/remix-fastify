@@ -5,8 +5,5 @@ export default defineConfig({
     environment: "node",
     restoreMocks: true,
     mockReset: true,
-    coverage: {
-      provider: "v8",
-    },
   },
 })

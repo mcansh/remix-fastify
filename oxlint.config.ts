@@ -8,7 +8,7 @@ export default defineConfig({
   env: {
     builtin: true,
   },
-  ignorePatterns: ["**/dist/**", "**/coverage/**", "node_modules/**"],
+  ignorePatterns: ["**/dist/**", "node_modules/**"],
   options: {
     typeAware: true,
   },
