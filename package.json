@@ -14,7 +14,7 @@
     "example:typecheck": "pnpm --dir examples/basic run typecheck",
     "test": "node --test scripts/publish.test.ts && pnpm --filter @mcansh/react-router-fastify run test --run && pnpm run test:example --run",
     "test:example": "pnpm run build:packages && pnpm --dir examples/basic run test",
-    "typecheck": "pnpm --recursive --filter './packages/*' run typecheck",
+    "typecheck": "pnpm --recursive --filter './packages/*' run typecheck && tsc -p scripts/tsconfig.json",
     "validate": "pnpm run typecheck && pnpm run test && pnpm run build && pnpm run example:typecheck",
     "changeset": "changeset",
     "changeset:version": "changeset version && node ./scripts/remove-prerelease-changelogs.ts && node ./scripts/post-changeset.ts",

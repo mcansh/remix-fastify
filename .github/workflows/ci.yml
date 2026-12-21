@@ -12,6 +12,9 @@ on:
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - examples/**
+      - scripts/**
+      - oxlint.config.ts
+      - oxfmt.config.ts
   pull_request:
 
 concurrency:
