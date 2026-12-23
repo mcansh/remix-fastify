@@ -8,13 +8,14 @@
   "scripts": {
     "dev": "react-router dev",
     "build": "react-router build",
-    "start": "NODE_ENV=production node ./server.ts",
+    "start": "NODE_ENV=production node --import ./instrument.ts ./server.ts",
     "typecheck": "react-router typegen && tsc",
     "test": "react-router build && node --test --test-concurrency=1 --test-timeout=120000 test/production.test.ts test/development.test.ts"
   },
   "dependencies": {
     "@mcansh/react-router-fastify": "workspace:",
     "@react-router/node": "8.5.1",
+    "@sentry/node": "^11.10.0",
     "fastify": "^5.12.9",
     "isbot": "^5.2.3",
     "react": "^19.3.1",
