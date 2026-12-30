@@ -13,6 +13,18 @@ export function meta() {
   ]
 }
 
+export const middleware: Route.MiddlewareFunction[] = [
+  async ({ context }, next) => {
+    let requestInfo = context.get(requestInfoContext)
+    context.set(requestInfoContext, {
+      ...requestInfo,
+      source: `${requestInfo.source} -> home middleware`,
+    })
+
+    return next()
+  },
+]
+
 export async function loader({ context, url }: Route.LoaderArgs) {
   return {
     requestInfo: context.get(requestInfoContext),

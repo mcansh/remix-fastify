@@ -1,17 +1,11 @@
-import {
-  Links,
-  Meta,
-  Outlet,
-  Scripts,
-  ScrollRestoration,
-  type MiddlewareFunction,
-} from "react-router"
+import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router"
 
+import type { Route } from "./+types/root.ts"
 import { requestInfoContext } from "./request-info.ts"
 
 import "./styles.css"
 
-export const middleware: MiddlewareFunction[] = [
+export const middleware: Route.MiddlewareFunction[] = [
   async ({ context }, next) => {
     let requestInfo = context.get(requestInfoContext)
     context.set(requestInfoContext, {
