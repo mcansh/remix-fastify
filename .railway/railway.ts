@@ -1,8 +1,9 @@
-import { defineRailway, github, project, service } from "railway/iac"
+import { defineRailway, github, preserve, project, service } from "railway/iac"
 
 export default defineRailway(() => {
   let example = service("remix-fastify", {
     source: github("mcansh/remix-fastify", { branch: "dev" }),
+    env: { SENTRY_DSN: preserve() },
     build: {
       builder: "RAILPACK",
       buildCommand: "pnpm -w build",

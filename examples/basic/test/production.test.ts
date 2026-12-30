@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
+import type { TestContext } from "node:test"
 import { after, before, test } from "node:test"
 import { fileURLToPath } from "node:url"
 
@@ -14,6 +15,7 @@ process.chdir(fileURLToPath(new URL("..", import.meta.url)))
 process.env.NODE_ENV = "production"
 process.env.LOG_LEVEL = "silent"
 
+const { isRouteErrorResponse } = await import("react-router")
 const entry = "../build/server/index.js"
 const { createServer }: typeof server = await import(entry)
 
@@ -100,8 +102,33 @@ test("returns loader data for client-side navigations", async () => {
   assert.match(body, /getLoadContext -> root middleware/)
 })
 
-test("renders the React Router 404 page for unknown URLs and assets", async () => {
-  for (let pathname of ["/missing", "/assets/missing.js"]) {
+function ignoreRouterErrors(t: TestContext, messages: string[]) {
+  let originalConsoleError = console.error
+  t.mock.method(console, "error", (...args: unknown[]) => {
+    if (args.length !== 1) return originalConsoleError(...args)
+
+    let [value] = args
+    if (value instanceof Error && messages.includes(value.message)) return
+
+    // React Router also logs the route response with the stringified error.
+    if (
+      isRouteErrorResponse(value) &&
+      messages.some((message) => value.data === `Error: ${message}`)
+    ) {
+      return
+    }
+    originalConsoleError(...args)
+  })
+}
+
+test("renders the React Router 404 page for unknown URLs and assets", async (t) => {
+  let paths = ["/missing", "/assets/missing.js"]
+  ignoreRouterErrors(
+    t,
+    paths.map((path) => `No route matches URL "${path}"`),
+  )
+
+  for (let pathname of paths) {
     let response = await fetch(`${origin}${pathname}`)
 
     assert.equal(response.status, 404, pathname)
@@ -109,7 +136,12 @@ test("renders the React Router 404 page for unknown URLs and assets", async () =
   }
 })
 
-test("passes the request origin to React Router's action origin check", async () => {
+test("passes the request origin to React Router's action origin check", async (t) => {
+  ignoreRouterErrors(t, [
+    'You made a POST request to "/" but did not provide an `action` for route "root", so there is no way to handle the request.',
+    "The `request.url` origin does not match `origin` header from a forwarded action request. Aborting the action.",
+  ])
+
   let submit = (requestOrigin: string) =>
     fetch(`${origin}/`, {
       method: "POST",
