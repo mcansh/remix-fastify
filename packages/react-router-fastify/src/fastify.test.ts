@@ -3,7 +3,7 @@ import { getSourceMapsSupport, setSourceMapsSupport } from "node:module"
 import os from "node:os"
 import path from "node:path"
 
-import fc from "fast-check"
+import * as fc from "fast-check"
 import fastify from "fastify"
 import type * as ReactRouter from "react-router"
 import { createRequestHandler as createReactRouterHandler } from "react-router"
@@ -161,7 +161,7 @@ describe("fastifyReactRouter", () => {
       })
 
     await fc.assert(
-      fc.asyncProperty(relativeFiles, async (files) => {
+      fc.property(relativeFiles, async (files) => {
         let root = fs.mkdtempSync(path.join(os.tmpdir(), "rr-fastify-client-"))
         let clientBuildDirectory = path.join(root, "client")
         fs.mkdirSync(clientBuildDirectory)

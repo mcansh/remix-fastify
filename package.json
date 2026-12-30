@@ -23,28 +23,28 @@
     "lint": "oxlint --fix"
   },
   "dependencies": {
-    "@changesets/cli": "^3.0.3",
+    "@changesets/cli": "^3.2.0",
     "@manypkg/get-packages": "^3.1.0",
     "@npmcli/package-json": "^8.0.1",
-    "@oxlint/plugins": "^1.93.0",
-    "@types/node": "^26.6.6",
+    "@oxlint/plugins": "^1.100.0",
+    "@types/node": "^26.6.12",
     "@types/npmcli__package-json": "^4.0.4",
-    "oxfmt": "^0.78.0",
-    "oxlint": "^1.93.0",
-    "oxlint-tsgolint": "^7.0.2007",
-    "pkg-pr-new": "^0.0.93",
-    "railway": "^3.17.0",
-    "typescript": "^7.0.2"
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "pkg-pr-new": "^0.0.96",
+    "railway": "^3.26.0",
+    "typescript": "^7.1.2"
   },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
-      "version": "^12.18.0",
+      "version": "12.31.0",
       "onFail": "warn"
     }
   },
   "engines": {
     "node": ">=22"
   },
-  "packageManager": "pnpm@12.18.0+sha512.9d7882d5dc82147ecfc4e062aa34834e0ad0296710a1837a1115ae012127d36b7109e321ac1598a1dd0a65597681b1e99917e12ed0d749eae91187943363beb3"
+  "packageManager": "pnpm@12.31.0"
 }
