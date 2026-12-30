@@ -1,7 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { parseArgs } from "node:util"
 
 import { getPackagesSync } from "@manypkg/get-packages"
 
@@ -11,16 +10,6 @@ const rootDir = fileURLToPath(new URL("..", import.meta.url))
 const PRE_RELEASE_HEADING_REGEXP = /^\d+\.\d+\.\d+-pre\.\d+$/i
 // stable headings look like: "1.15.0"
 const STABLE_HEADING_REGEXP = /^\d+\.\d+\.\d+$/i
-
-const result = parseArgs({
-  args: process.argv,
-  options: {
-    "dry-run": {
-      type: "boolean",
-      default: false,
-    },
-  },
-})
 
 main()
 
@@ -79,15 +68,11 @@ async function removePreReleaseChangelogs() {
           })
         }
 
-        if (result.values["dry-run"]) {
-          console.log("FILE CONTENTS:\n\n" + changelogFileContents)
-        } else {
-          await fs.promises.writeFile(
-            changelogPath,
-            changelogFileContents,
-            "utf-8",
-          )
-        }
+        await fs.promises.writeFile(
+          changelogPath,
+          changelogFileContents,
+          "utf-8",
+        )
       })(),
     )
   }
