@@ -1,5 +1,28 @@
 # @mcansh/react-router-fastify
 
+## 6.1.0
+
+### Minor Changes
+
+- a371a70: Add a `sourceMapSupport` option that enables Node's built-in source map support before the production server build is loaded, so stack traces point at your original source files
+
+### Patch Changes
+
+- c04d838: Cache client build assets for a year only when the file is inside the `assets` directory
+- 38fac58: Bump `@fastify/static` to `^10.1.11`.
+- 4867497: Bump `@fastify/static` to `^11.0.0`.
+- 5b8ed0c: Bump `@fastify/static` to `^10.1.10`
+- 2faacfc: Deprecate `externalizeServerEntryImports` in `fastifyReactRouterDev`. Existing servers keep the same behavior. To bundle Fastify and React Router together and share context through relative imports, follow these steps.
+
+  1. Set `externalizeServerEntryImports` to `false`.
+  2. Set `environments.ssr.build.rollupOptions.input` to `"./server.ts"` in your Vite config.
+  3. Pass `build: () => import("virtual:react-router/server-build")` to `fastifyReactRouter`.
+  4. Run `NODE_ENV=production node ./build/server/index.js` after `react-router build`.
+
+- e771600: Cancel the response body stream when the client disconnects, so streamed responses such as server-sent events stop producing data and run their cleanup
+- b374585: Read `Set-Cookie` with `Headers.getSetCookie`, and stop keeping the old `@mcansh/remix-fastify` package name in the Vite dev plugin
+- ecc7557: Stop forcing the removed `@mcansh/remix-fastify` package into Vite's SSR module graph
+
 ## 6.0.2
 
 ### Patch Changes
