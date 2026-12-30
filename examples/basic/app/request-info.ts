@@ -6,4 +6,4 @@ export interface RequestInfo {
   source: string
 }
 
-export const requestInfoContext = createContext<RequestInfo>()
+export const requestInfoContext = createContext<RequestInfo | null>(null)

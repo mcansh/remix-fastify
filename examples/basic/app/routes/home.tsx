@@ -13,9 +13,16 @@ export function meta() {
   ]
 }
 
+function requireRequestInfo(context: Route.LoaderArgs["context"]) {
+  let requestInfo = context.get(requestInfoContext)
+  if (requestInfo === null) throw new Error("Home requires a Fastify request")
+  return requestInfo
+}
+
 export const middleware: Route.MiddlewareFunction[] = [
   async ({ context }, next) => {
-    let requestInfo = context.get(requestInfoContext)
+    let requestInfo = requireRequestInfo(context)
+
     context.set(requestInfoContext, {
       ...requestInfo,
       source: `${requestInfo.source} -> home middleware`,
@@ -27,7 +34,7 @@ export const middleware: Route.MiddlewareFunction[] = [
 
 export async function loader({ context, url }: Route.LoaderArgs) {
   return {
-    requestInfo: context.get(requestInfoContext),
+    requestInfo: requireRequestInfo(context),
     pathname: url.pathname,
   }
 }
@@ -76,6 +83,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <div className="mt-8 flex flex-wrap gap-3 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:rounded-md [&>a]:border [&>a]:border-[#18202f2e] [&>a]:px-4 [&>a]:font-bold [&>a]:text-inherit [&>a]:no-underline [&>a:first-child]:bg-[#18202f] [&>a:first-child]:text-white [&>a:not(:first-child)]:bg-white [&>a:not(:first-child)]:text-[#18202f]">
         <a href="/api/health">Open Fastify API</a>
         <Link to="/about">About route</Link>
+        <Link to="/prerender">Prerendered route</Link>
       </div>
     </>
   )

@@ -8,6 +8,9 @@ import "./styles.css"
 export const middleware: Route.MiddlewareFunction[] = [
   async ({ context }, next) => {
     let requestInfo = context.get(requestInfoContext)
+    // Prerendering runs without Fastify's getLoadContext.
+    if (requestInfo === null) return next()
+
     context.set(requestInfoContext, {
       ...requestInfo,
       source: `${requestInfo.source} -> root middleware`,

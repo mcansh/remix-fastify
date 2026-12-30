@@ -31,6 +31,9 @@ import { fastifyReactRouter } from "@mcansh/react-router-fastify"
 import { fastify } from "fastify"
 import type { ViteDevServer } from "vite"
 
+// React Router imports the compiled entry directly during prerendering.
+export * from "virtual:react-router/server-build"
+
 export async function createServer(vite?: ViteDevServer) {
   let app = fastify()
 
@@ -178,6 +181,21 @@ export async function loader({ context }: LoaderFunctionArgs) {
 }
 ```
 
+## Prerendering
+
+React Router imports `build/server/index.js` directly to prerender routes.
+The re-export in `server.ts` exposes the React Router build alongside `createServer`.
+
+Prerendering skips Fastify's `getLoadContext`. Check the loaders and middleware
+on every matched route, including the root. If they require Fastify request
+data, render those pages at request time or move that logic to routes you
+exclude from prerendering.
+
+For a page such as `/prerender`, React Router writes
+`build/client/prerender/index.html`. Pass `staticOptions: { redirect: true }`
+to `fastifyReactRouter` to redirect directory requests to the trailing-slash
+URL where Fastify serves the generated HTML.
+
 ## Production
 
 Start the compiled Fastify entry from the project root. Deploy the entire
@@ -189,8 +207,8 @@ react-router build
 NODE_ENV=production node ./build/server/index.js
 ```
 
-Keep the `build` callback in the bundled entry. Without it, the adapter loads
-`build/server/index.js`, which now exports the Fastify factory.
+The `build` callback loads the React Router build directly so the adapter
+doesn't need to import the Fastify entry again.
 
 If you run Fastify separately and use React Router's default SSR entry, you
 can still set the paths to the React Router build and client files directly.

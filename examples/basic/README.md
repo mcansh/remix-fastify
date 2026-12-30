@@ -27,10 +27,20 @@ pnpm run example:build
 pnpm run example:start
 ```
 
+## Prerendering
+
+`server.ts` re-exports the React Router build so React Router can prerender
+`/prerender` without starting Fastify. The root middleware skips its update
+when `requestInfoContext` is null. The home route requires a live request.
+
+In production, `staticOptions.redirect` redirects `/prerender` to
+`/prerender/` so Fastify serves `build/client/prerender/index.html`.
+
 ## Routes
 
 - `/` - React Router route with loader data from `getLoadContext` and middleware
 - `/about` - second React Router route
+- `/prerender` - page generated at build time
 - `/api/health` - plain Fastify API route registered before the catch-all
 
 `pnpm run test:example` from the repository root builds the adapter and the

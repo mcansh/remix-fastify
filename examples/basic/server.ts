@@ -8,6 +8,9 @@ import type { ViteDevServer } from "vite"
 
 import { requestInfoContext } from "./app/request-info.ts"
 
+// React Router imports the compiled entry directly during prerendering.
+export * from "virtual:react-router/server-build"
+
 export async function createServer(vite?: ViteDevServer) {
   let app = fastify({
     genReqId: () => randomUUID(),
@@ -25,6 +28,7 @@ export async function createServer(vite?: ViteDevServer) {
 
   await app.register(fastifyReactRouter, {
     devServer: vite,
+    staticOptions: { redirect: true },
     build: async () => {
       let serverBuild = await import("virtual:react-router/server-build")
 

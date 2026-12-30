@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 import { after, before, test } from "node:test"
 import { fileURLToPath } from "node:url"
@@ -39,6 +40,15 @@ test("renders a route with context from getLoadContext and root middleware", asy
   assert.match(html, /React Router is running through Fastify\./)
   assert.match(html, /integration-test/)
   assert.match(html, /getLoadContext -&gt; root middleware/)
+})
+
+test("serves the prerendered page from the client build", async () => {
+  let response = await fetch(`${origin}/prerender`)
+  let html = await readFile("build/client/prerender/index.html", "utf8")
+  assert.equal(response.url, `${origin}/prerender/`)
+
+  assert.equal(response.status, 200)
+  assert.equal(await response.text(), html)
 })
 
 test("serves Fastify routes registered next to the React Router catch-all", async () => {
