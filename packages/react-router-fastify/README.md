@@ -9,7 +9,6 @@ A Fastify adapter for React Router v8 framework mode, plus a Vite plugin so `rea
 - Loads `virtual:react-router/server-build` during development
 - Serves `build/client` with `@fastify/static` in production
 - Provides a Vite plugin that mounts your Fastify app during `react-router dev`
-- Preserves shared server/app module identity for React Router context tokens
 
 ## Installation
 
@@ -32,12 +31,18 @@ import { fastifyReactRouter } from "@mcansh/react-router-fastify"
 import { fastify } from "fastify"
 import type { ViteDevServer } from "vite"
 
+// React Router imports the compiled entry directly during prerendering.
+export * from "virtual:react-router/server-build"
+
 export async function createServer(vite?: ViteDevServer) {
   let app = fastify()
 
   app.get("/api/health", async () => ({ ok: true }))
 
-  await app.register(fastifyReactRouter, { devServer: vite })
+  await app.register(fastifyReactRouter, {
+    devServer: vite,
+    build: () => import("virtual:react-router/server-build"),
+  })
 
   return app
 }
@@ -49,27 +54,41 @@ if (isMain) {
 }
 ```
 
-Add the Vite plugin so `react-router dev` uses that Fastify server:
+Use `server.ts` as the SSR entry so Vite builds Fastify and the routes together.
+The development plugin loads the same file by default during `react-router dev`.
 
 ```ts
-import { fastifyReactRouterDev } from "@mcansh/react-router-fastify/vite"
 // vite.config.ts
+import { fastifyReactRouterDev } from "@mcansh/react-router-fastify/vite"
 import { reactRouter } from "@react-router/dev/vite"
 import { defineConfig } from "vite"
 
 export default defineConfig({
-  plugins: [reactRouter(), fastifyReactRouterDev({ entry: "./server.ts" })],
+  environments: {
+    ssr: {
+      build: {
+        rollupOptions: { input: "./server.ts" },
+      },
+    },
+  },
+  plugins: [
+    reactRouter(),
+    fastifyReactRouterDev({ externalizeServerEntryImports: false }),
+  ],
 })
 ```
 
-Use the normal React Router commands:
+Set `externalizeServerEntryImports` to `false` so Vite can bundle shared modules.
+The plugin still externalizes them by default for apps that run Fastify separately.
+
+Add the scripts to `package.json`.
 
 ```json
 {
   "scripts": {
     "dev": "react-router dev",
     "build": "react-router build",
-    "start": "NODE_ENV=production node ./server.js"
+    "start": "NODE_ENV=production node ./build/server/index.js"
   }
 }
 ```
@@ -80,6 +99,7 @@ A runnable example lives in `examples/basic`:
 
 ```sh
 pnpm install
+pnpm run build:packages
 pnpm run example:dev
 ```
 
@@ -90,20 +110,9 @@ standard `react-router dev` command.
 
 ## Shared Context
 
-React Router v8 uses `RouterContextProvider` for loaders, actions, and
-middleware. When your Fastify server and React Router app both need the same
-context token, put that token in a module that both sides import through the
-same package import specifier.
-
-Add a package import for the shared module:
-
-```json
-{
-  "imports": {
-    "#request-info": "./app/request-info.ts"
-  }
-}
-```
+React Router looks up context values by token identity. Define each token once
+and import it with relative paths. With the SSR entry above, Vite shares the
+same module between Fastify, middleware, and loaders.
 
 Create the context token in your app:
 
@@ -126,10 +135,11 @@ import { fastifyReactRouter } from "@mcansh/react-router-fastify"
 import { RouterContextProvider } from "react-router"
 
 // server.ts
-import { requestInfoContext } from "#request-info"
+import { requestInfoContext } from "./app/request-info.ts"
 
 app.register(fastifyReactRouter, {
   devServer: vite,
+  build: () => import("virtual:react-router/server-build"),
   getLoadContext(request) {
     let context = new RouterContextProvider()
     context.set(requestInfoContext, {
@@ -147,7 +157,7 @@ Read or update the same context from React Router middleware and route modules:
 import type { MiddlewareFunction } from "react-router"
 
 // app/root.tsx
-import { requestInfoContext } from "#request-info"
+import { requestInfoContext } from "./request-info.ts"
 
 export const middleware: MiddlewareFunction[] = [
   async ({ context }, next) => {
@@ -162,7 +172,7 @@ export const middleware: MiddlewareFunction[] = [
 import type { LoaderFunctionArgs } from "react-router"
 
 // app/routes/home.tsx
-import { requestInfoContext } from "#request-info"
+import { requestInfoContext } from "../request-info.ts"
 
 export async function loader({ context }: LoaderFunctionArgs) {
   return {
@@ -171,41 +181,37 @@ export async function loader({ context }: LoaderFunctionArgs) {
 }
 ```
 
-Tell the Vite plugin to keep that package import external in React Router's SSR
-build:
+## Prerendering
 
-```ts
-import { fastifyReactRouterDev } from "@mcansh/react-router-fastify/vite"
-// vite.config.ts
-import { reactRouter } from "@react-router/dev/vite"
-import { defineConfig } from "vite"
+React Router imports `build/server/index.js` directly to prerender routes.
+The re-export in `server.ts` exposes the React Router build alongside `createServer`.
 
-export default defineConfig({
-  plugins: [
-    reactRouter(),
-    fastifyReactRouterDev({
-      entry: "./server.ts",
-      externalizeServerEntryImports: ["#request-info"],
-    }),
-  ],
-})
-```
+Prerendering skips Fastify's `getLoadContext`. Check the loaders and middleware
+on every matched route, including the root. If they require Fastify request
+data, render those pages at request time or move that logic to routes you
+exclude from prerendering.
 
-This prevents the production server bundle from inlining a second
-`createContext()` instance. The built React Router server keeps
-`import { requestInfoContext } from "#request-info"`, so `server.ts`,
-middleware, and loaders all use the same token.
+For a page such as `/prerender`, React Router writes
+`build/client/prerender/index.html`. Pass `staticOptions: { redirect: true }`
+to `fastifyReactRouter` to redirect directory requests to the trailing-slash
+URL where Fastify serves the generated HTML.
 
 ## Production
 
-Without a Vite dev server, `fastifyReactRouter` imports `build/server/index.js` and serves static files from `build/client`:
+Start the compiled Fastify entry from the project root. Deploy the entire
+`build` directory and your production dependencies. Fastify serves the static
+files in `build/client`.
 
 ```sh
 react-router build
-NODE_ENV=production node ./server.js
+NODE_ENV=production node ./build/server/index.js
 ```
 
-If your build output uses different paths, pass them directly:
+The `build` callback loads the React Router build directly so the adapter
+doesn't need to import the Fastify entry again.
+
+If you run Fastify separately and use React Router's default SSR entry, you
+can still set the paths to the React Router build and client files directly.
 
 ```ts
 await app.register(fastifyReactRouter, {
@@ -224,6 +230,7 @@ react-router build --sourcemapServer
 
 ```ts
 await app.register(fastifyReactRouter, {
+  build: () => import("virtual:react-router/server-build"),
   sourceMapSupport: true,
 })
 ```
@@ -257,10 +264,9 @@ hot-reloaded even if a production `build` override is configured.
 
 - `entry` - server module loaded by Vite, default `./server.ts`
 - `exportName` - named server factory export, default `createServer`
-- `externalizeServerEntryImports` - keeps local `#` and relative imports from
-  the server entry external in the React Router SSR build; pass an explicit
-  list such as `["#request-info"]` for tighter production packaging control.
-  Externalized modules must be available to Node in production.
+- `externalizeServerEntryImports` (deprecated) - defaults to `true` for existing servers.
+  This keeps relative and `#` imports from the server entry outside the SSR bundle.
+  Pass an array to select specific imports. For [bundled servers](#usage), set it to `false`.
 
 ## Lower-level Handler
 
@@ -272,7 +278,7 @@ import { createRequestHandler } from "@mcansh/react-router-fastify"
 app.all(
   "*",
   createRequestHandler({
-    build: () => import("./build/server/index.js"),
+    build: () => import("virtual:react-router/server-build"),
   }),
 )
 ```

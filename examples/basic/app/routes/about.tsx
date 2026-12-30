@@ -23,6 +23,7 @@ export default function About() {
       </p>
       <div className="mt-8 flex flex-wrap gap-3 [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:rounded-md [&>a]:border [&>a]:border-[#18202f2e] [&>a]:px-4 [&>a]:font-bold [&>a]:text-inherit [&>a]:no-underline [&>a:first-child]:bg-[#18202f] [&>a:first-child]:text-white [&>a:not(:first-child)]:bg-white [&>a:not(:first-child)]:text-[#18202f]">
         <Link to="/">Home</Link>
+        <Link to="/prerender">Prerendered route</Link>
         <a href="/api/health">Fastify API</a>
       </div>
     </>

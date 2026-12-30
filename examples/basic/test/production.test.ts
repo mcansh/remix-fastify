@@ -1,18 +1,21 @@
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 import { after, before, test } from "node:test"
 import { fileURLToPath } from "node:url"
 
 import type { FastifyInstance } from "fastify"
 
-// server.ts loads the build relative to the working directory, and React
-// Router picks its production build from NODE_ENV when it is first imported
+import type * as server from "../server.ts"
+
+// React Router picks its production build from NODE_ENV when it is first imported
 process.chdir(fileURLToPath(new URL("..", import.meta.url)))
 process.env.NODE_ENV = "production"
 process.env.LOG_LEVEL = "silent"
 
-const { createServer } = await import("../server.ts")
+const entry = "../build/server/index.js"
+const { createServer }: typeof server = await import(entry)
 
 let app: FastifyInstance
 let origin: string
@@ -37,6 +40,15 @@ test("renders a route with context from getLoadContext and root middleware", asy
   assert.match(html, /React Router is running through Fastify\./)
   assert.match(html, /integration-test/)
   assert.match(html, /getLoadContext -&gt; root middleware/)
+})
+
+test("serves the prerendered page from the client build", async () => {
+  let response = await fetch(`${origin}/prerender`)
+  let html = await readFile("build/client/prerender/index.html", "utf8")
+  assert.equal(response.url, `${origin}/prerender/`)
+
+  assert.equal(response.status, 200)
+  assert.equal(await response.text(), html)
 })
 
 test("serves Fastify routes registered next to the React Router catch-all", async () => {

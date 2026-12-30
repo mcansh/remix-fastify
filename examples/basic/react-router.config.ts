@@ -4,4 +4,5 @@ export default {
   ssr: true,
   splitRouteModules: "enforce",
   subResourceIntegrity: true,
+  prerender: ["/prerender"],
 } satisfies Config
