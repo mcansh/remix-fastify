@@ -3,9 +3,8 @@ on:
   pull_request:
   push:
     branches:
-      - "**"
-    tags:
-      - "!**"
+      - dev
+      - main
 
 permissions:
   contents: read
