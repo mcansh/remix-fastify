@@ -38,7 +38,7 @@ jobs:
       - name: ⎔ Setup node
         uses: actions/setup-node@v7
         with:
-          node-version-file: "package.json"
+          node-version: 26
           cache: "pnpm"
 
       - name: 🟧 Install dependencies
