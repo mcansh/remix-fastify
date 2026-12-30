@@ -14,10 +14,7 @@
     "jsx": "react-jsx",
     "noEmit": true,
     "rootDirs": [".", "./.react-router/types"],
-    "types": ["node", "vite/client", "react", "react-dom"],
-    "paths": {
-      "#request-info": ["./app/request-info.ts"]
-    }
+    "types": ["node", "vite/client", "react", "react-dom"]
   },
   "include": [
     ".react-router/types/**/*",

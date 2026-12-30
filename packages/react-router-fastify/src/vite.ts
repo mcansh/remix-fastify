@@ -24,6 +24,9 @@ export interface FastifyReactRouterDevOptions {
    * values such as React Router context tokens.
    *
    * Pass an array to externalize explicit import specifiers instead.
+   *
+   * @deprecated Bundle the Fastify entry with the React Router routes using
+   * Vite's SSR build input. Set this to false for bundled servers.
    */
   externalizeServerEntryImports?: boolean | string[]
 }

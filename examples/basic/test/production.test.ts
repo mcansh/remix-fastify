@@ -6,13 +6,15 @@ import { fileURLToPath } from "node:url"
 
 import type { FastifyInstance } from "fastify"
 
-// server.ts loads the build relative to the working directory, and React
-// Router picks its production build from NODE_ENV when it is first imported
+import type * as server from "../server.ts"
+
+// React Router picks its production build from NODE_ENV when it is first imported
 process.chdir(fileURLToPath(new URL("..", import.meta.url)))
 process.env.NODE_ENV = "production"
 process.env.LOG_LEVEL = "silent"
 
-const { createServer } = await import("../server.ts")
+const entry = "../build/server/index.js"
+const { createServer }: typeof server = await import(entry)
 
 let app: FastifyInstance
 let origin: string

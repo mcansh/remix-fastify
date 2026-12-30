@@ -7,6 +7,7 @@ From the repository root:
 
 ```sh
 pnpm install
+pnpm run build:packages
 pnpm --dir examples/basic dev
 ```
 
@@ -14,11 +15,19 @@ The `dev` script runs `react-router dev`. The adapter's Vite plugin loads
 `server.ts`, mounts the Fastify app, and lets Fastify handle application
 requests after Vite's own development middleware.
 
-The app shares `requestInfoContext` through the `#request-info` package import.
+The server and routes import `requestInfoContext` from `app/request-info.ts`.
 `getLoadContext` sets that context from Fastify request data, and root route
 middleware updates the same value before the route loader reads it.
 
-Useful routes:
+For production, Vite builds `server.ts` and the React Router routes together.
+Run these commands from the repository root to start the compiled server.
+
+```sh
+pnpm run example:build
+pnpm run example:start
+```
+
+## Routes
 
 - `/` - React Router route with loader data from `getLoadContext` and middleware
 - `/about` - second React Router route

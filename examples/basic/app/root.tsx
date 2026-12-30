@@ -7,7 +7,7 @@ import {
   type MiddlewareFunction,
 } from "react-router"
 
-import { requestInfoContext } from "#request-info"
+import { requestInfoContext } from "./request-info.ts"
 
 import "./styles.css"
 

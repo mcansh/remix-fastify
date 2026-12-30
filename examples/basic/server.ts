@@ -3,10 +3,10 @@ import { pathToFileURL } from "node:url"
 
 import { fastifyReactRouter } from "@mcansh/react-router-fastify"
 import { fastify } from "fastify"
-import { RouterContextProvider, type ServerBuild } from "react-router"
+import { RouterContextProvider } from "react-router"
 import type { ViteDevServer } from "vite"
 
-import { requestInfoContext } from "#request-info"
+import { requestInfoContext } from "./app/request-info.ts"
 
 export async function createServer(vite?: ViteDevServer) {
   let app = fastify({
@@ -26,11 +26,7 @@ export async function createServer(vite?: ViteDevServer) {
   await app.register(fastifyReactRouter, {
     devServer: vite,
     build: async () => {
-      let serverBuildPath = pathToFileURL("build/server/index.js").href
-
-      let serverBuild = (await import(
-        serverBuildPath
-      )) as unknown as ServerBuild
+      let serverBuild = await import("virtual:react-router/server-build")
 
       return {
         ...serverBuild,

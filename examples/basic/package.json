@@ -2,13 +2,10 @@
   "name": "react-router-fastify-basic-example",
   "private": true,
   "type": "module",
-  "imports": {
-    "#request-info": "./app/request-info.ts"
-  },
   "scripts": {
     "dev": "react-router dev",
     "build": "react-router build",
-    "start": "NODE_ENV=production node ./server.ts",
+    "start": "NODE_ENV=production node ./build/server/index.js",
     "typecheck": "react-router typegen && tsc",
     "test": "react-router build && node --test --test-concurrency=1 --test-timeout=120000 test/production.test.ts test/development.test.ts"
   },

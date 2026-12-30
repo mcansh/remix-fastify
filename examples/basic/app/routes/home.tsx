@@ -1,7 +1,6 @@
 import { Link } from "react-router"
 
-import { requestInfoContext } from "#request-info"
-
+import { requestInfoContext } from "../request-info.ts"
 import type { Route } from "./+types/home"
 
 export function meta() {
