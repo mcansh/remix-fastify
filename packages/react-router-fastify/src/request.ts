@@ -29,9 +29,6 @@ export type AdapterReply<RawServer extends RawServerBase = RawServerDefault> =
  * Copies Fastify's normalized request headers into Web Fetch `Headers`. HTTP/2
  * pseudo headers (`:method`, `:path`, ...) are skipped because they are not
  * valid Fetch header names.
- *
- * @param source Fastify request headers.
- * @returns Fetch-compatible headers.
  */
 export function createHeaders(
   source: Http1IncomingHttpHeaders | Http2IncomingHttpHeaders,
@@ -54,25 +51,14 @@ export function createHeaders(
   return headers
 }
 
-/**
- * Builds the absolute request URL that React Router expects.
- *
- * @param request Fastify request.
- * @returns Absolute URL for the original incoming request.
- */
+/** Builds the absolute request URL that React Router expects. */
 export function createUrl<RawServer extends RawServerBase = RawServerDefault>(
   request: AdapterRequest<RawServer>,
 ): string {
   return `${request.protocol}://${request.host}${request.originalUrl}`
 }
 
-/**
- * Adapts a Fastify request to a Web Fetch `Request`.
- *
- * @param request Fastify request.
- * @param reply Fastify reply, used to abort work when the connection closes.
- * @returns Fetch-compatible request for React Router.
- */
+/** Adapts a Fastify request to a Web Fetch `Request`. */
 export function createRequest<
   RawServer extends RawServerBase = RawServerDefault,
 >(request: AdapterRequest<RawServer>, reply: AdapterReply<RawServer>): Request {

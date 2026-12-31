@@ -4,13 +4,7 @@ import type { RawServerBase, RawServerDefault } from "fastify"
 
 import type { AdapterReply } from "./request.ts"
 
-/**
- * Writes a Web Fetch `Response` through a Fastify reply.
- *
- * @param reply Fastify reply.
- * @param response React Router response.
- * @returns A promise that settles after the response is sent.
- */
+/** Writes a Web Fetch `Response` through a Fastify reply. */
 export async function sendResponse<
   RawServer extends RawServerBase = RawServerDefault,
 >(reply: AdapterReply<RawServer>, response: Response): Promise<void> {
